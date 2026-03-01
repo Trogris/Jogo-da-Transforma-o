@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jogo da Transformação - Campanha Anual</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700;900&display=swap');
+        
+        body {
+            font-family: 'Roboto', sans-serif;
+            background: radial-gradient(circle, #1e3a8a 0%, #000 100%);
+            color: white;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .option-btn {
+            background: linear-gradient(180deg, #3b82f6 0%, #1e40af 100%);
+            border: 2px solid #60a5fa;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+            border-color: #fcd34d;
+            transform: scale(1.02);
+        }
+
+        .option-btn.selected {
+            background: #fbbf24 !important;
+            color: black;
+            font-weight: bold;
+        }
+
+        .option-btn.correct {
+            background: #22c55e !important;
+            border-color: #4ade80;
+            color: white;
+        }
+
+        .option-btn.wrong {
+            background: #ef4444 !important;
+            border-color: #f87171;
+            color: white;
+        }
+
+        .money-step {
+            background: rgba(255, 255, 255, 0.1);
+            transition: all 0.3s;
+        }
+
+        .money-step.active {
+            background: #fbbf24;
+            color: black;
+            font-weight: bold;
+            transform: translateX(-10px);
+        }
+
+        .help-btn {
+            background: #4b5563;
+            border: 2px solid #9ca3af;
+        }
+
+        .help-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        @keyframes pulse-yellow {
+            0% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(251, 191, 36, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0); }
+        }
+
+        .pulse {
+            animation: pulse-yellow 2s infinite;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4">
+
+    <!-- Modal de Início -->
+    <div id="start-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-90">
+        <div class="text-center p-8 border-4 border-blue-500 rounded-3xl bg-blue-900 shadow-2xl max-w-lg w-full">
+            <h1 class="text-5xl font-black mb-4 italic text-yellow-400 uppercase">Campanha<br>Transformação</h1>
+            <p class="mb-8 text-blue-100 italic">"Mude a forma de pensar, mude a forma de agir."</p>
+            
+            <div class="flex flex-col gap-4">
+                <button onclick="startGame()" class="bg-yellow-400 text-blue-900 px-12 py-4 rounded-full text-2xl font-black hover:bg-yellow-300 transition-all uppercase pulse">
+                    Iniciar Desafio
+                </button>
+                
+                <button onclick="shareWhatsApp()" class="bg-green-600 text-white px-8 py-3 rounded-full font-bold hover:bg-green-500 transition-all flex items-center justify-center gap-2">
+                    <i class="fab fa-whatsapp"></i> Compartilhar Jogo
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Interface Principal -->
+    <div id="game-ui" class="hidden w-full max-w-6xl flex flex-col md:flex-row gap-6 h-full py-4">
+        <div class="flex-1 flex flex-col justify-between">
+            <div class="bg-blue-900 border-4 border-blue-400 p-8 rounded-2xl shadow-xl relative mt-4">
+                <div class="absolute -top-6 left-1/2 transform -translate-x-1/2 bg-yellow-400 text-blue-900 px-6 py-1 rounded-full font-bold uppercase tracking-widest text-sm shadow-md">
+                    Pergunta <span id="current-question-num">1</span>
+                </div>
+                <p id="question-text" class="text-2xl md:text-3xl text-center font-bold leading-tight pt-2">
+                    Carregando...
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-8">
+                <button onclick="selectOption(0)" class="option-btn p-4 rounded-xl text-lg flex items-center gap-4">
+                    <span class="bg-black bg-opacity-30 w-10 h-10 rounded-full flex items-center justify-center font-bold">1</span>
+                    <span id="opt0">...</span>
+                </button>
+                <button onclick="selectOption(1)" class="option-btn p-4 rounded-xl text-lg flex items-center gap-4">
+                    <span class="bg-black bg-opacity-30 w-10 h-10 rounded-full flex items-center justify-center font-bold">2</span>
+                    <span id="opt1">...</span>
+                </button>
+                <button onclick="selectOption(2)" class="option-btn p-4 rounded-xl text-lg flex items-center gap-4">
+                    <span class="bg-black bg-opacity-30 w-10 h-10 rounded-full flex items-center justify-center font-bold">3</span>
+                    <span id="opt2">...</span>
+                </button>
+                <button onclick="selectOption(3)" class="option-btn p-4 rounded-xl text-lg flex items-center gap-4">
+                    <span class="bg-black bg-opacity-30 w-10 h-10 rounded-full flex items-center justify-center font-bold">4</span>
+                    <span id="opt3">...</span>
+                </button>
+            </div>
+
+            <div class="flex justify-between items-center bg-blue-900 p-4 rounded-2xl border-2 border-blue-800">
+                <div class="flex gap-4">
+                    <button id="help-cards" onclick="useCards()" class="help-btn w-16 h-16 rounded-full flex flex-col items-center justify-center text-[10px] font-bold">
+                        <i class="fas fa-layer-group text-2xl mb-1"></i> CARTAS
+                    </button>
+                    <button id="help-guests" onclick="useGuests()" class="help-btn w-16 h-16 rounded-full flex flex-col items-center justify-center text-[10px] font-bold">
+                        <i class="fas fa-users text-2xl mb-1"></i> COMITÊ
+                    </button>
+                </div>
+                <div class="flex gap-4">
+                    <button onclick="stopGame()" class="bg-red-600 hover:bg-red-500 px-6 py-3 rounded-xl font-bold uppercase">Parar</button>
+                    <button id="confirm-btn" onclick="confirmAnswer()" disabled class="bg-gray-500 px-6 py-3 rounded-xl font-bold uppercase opacity-50 cursor-not-allowed">Está certo disso?</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="w-full md:w-72 flex flex-col gap-2 bg-black bg-opacity-40 p-4 rounded-2xl overflow-y-auto">
+            <h3 class="text-center font-black text-blue-400 mb-2 uppercase italic">Evolução</h3>
+            <div id="prize-list" class="flex flex-col-reverse gap-1"></div>
+        </div>
+    </div>
+
+    <!-- Modal de Feedback -->
+    <div id="feedback-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center bg-black bg-opacity-80 p-4 text-center">
+        <div class="bg-blue-900 border-4 border-yellow-400 p-8 rounded-3xl max-w-md w-full shadow-2xl">
+            <h2 id="feedback-title" class="text-4xl font-black mb-4 uppercase">...</h2>
+            <div id="feedback-icon" class="text-6xl mb-4"></div>
+            <p id="feedback-msg" class="mb-8 text-xl text-blue-100 italic">...</p>
+            <button id="feedback-btn" class="bg-yellow-400 text-blue-900 px-8 py-4 rounded-full font-black w-full uppercase text-xl hover:bg-yellow-300 transition-colors">...</button>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            {
+                q: "O que define a 'Transformação' além de uma simples mudança?",
+                options: ["Uma evolução técnica isolada", "Uma evolução consciente, intencional e contínua", "Uma alteração de softwares", "Uma reestruturação de cargos"],
+                correct: 1
+            },
+            {
+                q: "Qual o foco principal do amadurecimento organizacional segundo a campanha?",
+                options: ["Reduzir o quadro de funcionários", "Fortalecer a cultura técnica", "Fortalecer metas, performance e entrega de resultados", "Manter a rotina atual"],
+                correct: 2
+            },
+            {
+                q: "Os resultados não acontecem por acaso. Segundo a campanha, eles são construídos com:",
+                options: ["Sorte e improviso", "Planejamento, disciplina, acompanhamento e pessoas preparadas", "Apenas esforço individual intenso", "Investimento em marketing"],
+                correct: 1
+            },
+            {
+                q: "Qual destes temas NÃO será abordado ao longo do ano na campanha?",
+                options: ["Mentalidade de crescimento", "Performance sustentável", "Redução de custos operacionais fixos", "Comunicação clara e alinhamento"],
+                correct: 2
+            },
+            {
+                q: "O que significa 'Transformar' no contexto da postura individual e coletiva?",
+                options: ["Permanecer no modo automático", "Sair do automático e assumir postura estratégica", "Focar apenas em tarefas burocráticas", "Delegar todas as responsabilidades"],
+                correct: 1
+            },
+            {
+                q: "Qual ferramenta podemos considerar como um meio para o desenvolvimento?",
+                options: ["Metas", "Advertências", "Multas", "Relatórios de erros"],
+                correct: 0
+            },
+            {
+                q: "A Fiscaltech construiu sua cultura sobre quais pilares históricos?",
+                options: ["Lucro e Rapidez", "Técnica, Colaboração e Comprometimento", "Controle e Hierarquia", "Vendas e Marketing"],
+                correct: 1
+            },
+            {
+                q: "Qual é a consequência de 'mudar a forma de pensar', seguindo o objetivo da campanha?",
+                options: ["Trabalhar mais horas", "Mudar a forma de agir e gerar resultados", "Diminuir a competitividade", "Aumentar apenas o conhecimento técnico"],
+                correct: 1
+            },
+            {
+                q: "A campanha Transformação é um convite para:",
+                options: ["Refletir, aprender, ajustar comportamentos e evoluir", "Bater metas a qualquer custo", "Manter os comportamentos antigos", "Trabalhar isoladamente"],
+                correct: 0
+            },
+            {
+                q: "Para qual cenário a campanha está preparando os times?",
+                options: ["Um cenário de estagnação", "Um cenário cada vez mais desafiador e competitivo", "Um cenário de menos cobranças", "Um cenário focado apenas no passado"],
+                correct: 1
+            }
+        ];
+
+        let currentLevel = 0;
+        let selectedOptionIdx = null;
+        let helpsUsed = { cards: false, guests: false };
+
+        const levels = ["Iniciante", "Conhecimento I", "Conhecimento II", "Postura Atenta", "Mentalidade Alinhada", "Estrategista", "Performance Alta", "Liderança de Si", "Mestre da Cultura", "TRANSFORMAÇÃO TOTAL"];
+
+        function initPrizeList() {
+            const list = document.getElementById('prize-list');
+            list.innerHTML = '';
+            levels.forEach((p, i) => {
+                const div = document.createElement('div');
+                div.className = `money-step p-2 rounded flex justify-between px-4 text-xs ${i === currentLevel ? 'active' : ''}`;
+                div.id = `level-step-${i}`;
+                div.innerHTML = `<span>${i + 1}</span> <span>${p}</span>`;
+                list.appendChild(div);
+            });
+        }
+
+        function startGame() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('game-ui').classList.remove('hidden');
+            initPrizeList();
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const question = questions[currentLevel];
+            document.getElementById('current-question-num').innerText = currentLevel + 1;
+            document.getElementById('question-text').innerText = question.q;
+            const btns = document.querySelectorAll('.option-btn');
+            btns.forEach((btn, i) => {
+                btn.classList.remove('selected', 'correct', 'wrong', 'hidden');
+                document.getElementById(`opt${i}`).innerText = question.options[i];
+                btn.disabled = false;
+            });
+            selectedOptionIdx = null;
+            document.getElementById('confirm-btn').disabled = true;
+            document.getElementById('confirm-btn').className = "bg-gray-500 px-6 py-3 rounded-xl font-bold uppercase opacity-50 cursor-not-allowed";
+            updateLevelHighlight();
+        }
+
+        function selectOption(idx) {
+            selectedOptionIdx = idx;
+            const btns = document.querySelectorAll('.option-btn');
+            btns.forEach((btn, i) => {
+                if (i === idx) btn.classList.add('selected');
+                else btn.classList.remove('selected');
+            });
+            document.getElementById('confirm-btn').disabled = false;
+            document.getElementById('confirm-btn').className = "bg-yellow-500 hover:bg-yellow-400 px-6 py-3 rounded-xl font-bold uppercase text-blue-900 shadow-lg cursor-pointer";
+        }
+
+        function confirmAnswer() {
+            const question = questions[currentLevel];
+            const btns = document.querySelectorAll('.option-btn');
+            btns.forEach(b => b.disabled = true);
+            if (selectedOptionIdx === question.correct) {
+                btns[selectedOptionIdx].classList.add('correct');
+                setTimeout(() => showFeedback(true), 600);
+            } else {
+                btns[selectedOptionIdx].classList.add('wrong');
+                btns[question.correct].classList.add('correct');
+                setTimeout(() => showFeedback(false), 600);
+            }
+        }
+
+        function showFeedback(isCorrect) {
+            const modal = document.getElementById('feedback-modal');
+            const title = document.getElementById('feedback-title');
+            const msg = document.getElementById('feedback-msg');
+            const btn = document.getElementById('feedback-btn');
+            const icon = document.getElementById('feedback-icon');
+
+            modal.classList.remove('hidden');
+
+            if (isCorrect) {
+                if (currentLevel === questions.length - 1) {
+                    title.innerText = "PARABÉNS!";
+                    icon.innerHTML = "🏆";
+                    msg.innerHTML = "Você provou que está pronto para a evolução!<br><br><span class='text-2xl font-bold text-green-400 uppercase'>Pode retirar seu prêmio no RH!</span>";
+                    btn.innerText = "Jogar Novamente";
+                    btn.onclick = () => window.location.reload();
+                } else {
+                    title.innerText = "CORRETO!";
+                    icon.innerHTML = "✅";
+                    msg.innerText = `Você avançou para o nível: ${levels[currentLevel]}`;
+                    btn.innerText = "Próxima Pergunta";
+                    btn.onclick = () => {
+                        currentLevel++;
+                        modal.classList.add('hidden');
+                        loadQuestion();
+                    };
+                }
+            } else {
+                title.innerText = "AINDA NÃO...";
+                icon.innerHTML = "💡";
+                msg.innerHTML = "Errar faz parte do processo de aprendizado e evolução estratégica.<br><br><span class='text-xl font-bold text-yellow-400'>Não desista! Você pode tentar outra vez para fortalecer sua mentalidade.</span>";
+                btn.innerText = "Tentar Outra Vez";
+                btn.onclick = () => window.location.reload();
+            }
+        }
+
+        function updateLevelHighlight() {
+            for (let i = 0; i < levels.length; i++) {
+                const el = document.getElementById(`level-step-${i}`);
+                if (i === currentLevel) el.classList.add('active');
+                else el.classList.remove('active');
+            }
+        }
+
+        function useCards() {
+            if (helpsUsed.cards) return;
+            helpsUsed.cards = true;
+            document.getElementById('help-cards').disabled = true;
+            const question = questions[currentLevel];
+            const incorrectIndices = [0, 1, 2, 3].filter(i => i !== question.correct);
+            const btns = document.querySelectorAll('.option-btn');
+            btns[incorrectIndices[0]].classList.add('hidden');
+            btns[incorrectIndices[1]].classList.add('hidden');
+        }
+
+        function useGuests() {
+            if (helpsUsed.guests) return;
+            helpsUsed.guests = true;
+            document.getElementById('help-guests').disabled = true;
+            const correct = questions[currentLevel].correct + 1;
+            alert(`O Comitê indica a alternativa ${correct}!`);
+        }
+
+        function shareWhatsApp() {
+            const text = encodeURIComponent("🚀 Desafio você no Jogo da Transformação! Você conhece nossa nova mentalidade organizacional? Tente ganhar o prêmio máximo! 🏆");
+            window.open(`https://api.whatsapp.com/send?text=${text}`);
+        }
+
+        function stopGame() {
+            if(confirm("Deseja parar agora?")) window.location.reload();
+        }
+    </script>
+</body>
+</html>
